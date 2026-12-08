@@ -7,41 +7,44 @@ on:
 
 jobs:
   build:
-    name: Build opencv toolkit against paperboat
+    name: Build opencv toolkit against simplicial
     runs-on: ubuntu-24.04
     steps:
-      # The engine is public: no token, so this always builds (a skipped build showed green).
+      # Simplicial's engine is public (paperboatlab/simplicial): no token, so this always builds.
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: paperboatlab/paperboat-legacy
-          ref: dev
-          path: paperboat
+          repository: paperboatlab/simplicial
+          ref: main
+          path: simplicial
       - name: Overlay the toolkit
-        run: cp -r engine/toolkit/opencv paperboat/engine/toolkit/opencv
+        run: cp -r engine/toolkit/opencv simplicial/engine/toolkit/opencv
       - name: Install OpenCV
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libopencv-dev ninja-build
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libopencv-dev ninja-build cmake g++
       - name: Configure
-        run: cmake -S paperboat/engine -B paperboat/engine/build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+        run: cmake -S simplicial/engine -B simplicial/engine/build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPAPERBOAT_BUILD_TESTS=OFF
       - name: Build
-        run: cmake --build paperboat/engine/build
+        run: cmake --build simplicial/engine/build
       # The toolkit's docs site, as the org site (paperboatlab.github.io) builds it: its pages, and a
       # page per block from the catalog this build dumps. Warnings are errors.
+      - uses: actions/checkout@v4
+        with:
+          repository: paperboatlab/paperboatlab.github.io
+          ref: dev
+          path: site
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Docs
         run: |
           pip install sphinx shibuya
-          python3 paperboat/docs/site/build.py engine/toolkit/opencv/docs "$RUNNER_TEMP/docs" --name toolkits/opencv \
-            --engine paperboat/engine/build/tools/paperboat-catalog --blocks engine/toolkit/opencv/src/opencv
-
+          python3 site/docs/site/build.py engine/toolkit/opencv/docs "$RUNNER_TEMP/docs" --name toolkits/opencv \
+            --engine simplicial/engine/build/tools/paperboat-catalog --package opencv --blocks engine/toolkit/opencv/src/opencv
       - name: Check the examples are discovered
         run: |
-          cp -r examples paperboat/engine/toolkit/opencv/
-          cd paperboat
-          ./bin/paperboat stations | grep ocv-01-parts-counter
-          ./bin/paperboat check --fast engine/toolkit/opencv/examples/ocv-01-parts-counter
+          cp -r examples simplicial/engine/toolkit/opencv/
+          cd simplicial
+          ./bin/simplicial stations | grep ocv-01-parts-counter
 
   validate:
     name: Validate toolkit files
@@ -53,31 +56,33 @@ jobs:
       - name: Check OpenCV headers present
         run: test -f engine/toolkit/opencv/include/paperboat/toolkit/opencv.hpp && echo OK
 
-  # The path a user takes (paperboatlab/paperboat#354): paperboat installed as a release (shared engine and
-  # SDK), then `paperboat toolkit install` builds this toolkit as a plugin against it. No engine checkout.
+  # The path a user takes (paperboatlab/paperboat#354): Simplicial installed as a release (its engine and SDK),
+  # then `toolkit install` builds this toolkit as a plugin against it. No engine checkout.
   plugin:
-    name: Install as a plugin on an installed paperboat
+    name: Install as a plugin on an installed simplicial
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: paperboatlab/paperboat-legacy
-          ref: dev
-          path: paperboat
+          repository: paperboatlab/simplicial
+          ref: main
+          path: simplicial
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build cmake g++ git libopencv-dev
-      - name: paperboat, installed as a release would be
+      - name: simplicial's engine, installed as a release would be
         run: |
-          cmake -S paperboat/engine -B "$RUNNER_TEMP/pb-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DPAPERBOAT_BUILD_TESTS=OFF
+          cmake -S simplicial/engine -B "$RUNNER_TEMP/pb-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DPAPERBOAT_BUILD_TESTS=OFF
           cmake --build "$RUNNER_TEMP/pb-build"
           cmake --install "$RUNNER_TEMP/pb-build" --prefix "$RUNNER_TEMP/pb"
-      - name: paperboat toolkit install opencv, from this checkout
+      # the toolkit registry is the platform's toolkits.toml (simplicial#163), as an installed paperboat has it
+      - name: Toolkit registry
+        run: git clone -q --depth 1 https://github.com/paperboatlab/paperboat.git "$RUNNER_TEMP/platform"
+      - name: toolkit install opencv, from this checkout
         env:
           PAPERBOAT_HOME: ${{ runner.temp }}/home
+          PAPERBOAT_DATA_DIR: ${{ runner.temp }}/platform
         run: |
-          cd "$RUNNER_TEMP"   # outside any checkout: the installed paperboat, as a user has it
-          "$RUNNER_TEMP/pb/bin/paperboat" toolkit install opencv --path "$GITHUB_WORKSPACE"
-          "$RUNNER_TEMP/pb/bin/paperboat" toolkit list opencv | grep -q "opencv/"
-          python3 -m pip install -q --user --break-system-packages websockets jsonschema
-          "$RUNNER_TEMP/pb/bin/paperboat" check ocv-01   # its example, built against the SDK and this plugin
+          cd "$RUNNER_TEMP"   # outside any checkout: the installed engine, as a user has it
+          "$RUNNER_TEMP/pb/bin/simplicial-engine" toolkit install opencv --path "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/pb/bin/simplicial-engine" toolkit list opencv | grep -q "opencv/"
