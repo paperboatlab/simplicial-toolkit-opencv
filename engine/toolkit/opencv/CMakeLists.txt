@@ -2,6 +2,9 @@
 # separate target because it depends on OpenCV. See include/paperboat/toolkit/opencv.hpp.
 
 find_package(OpenCV QUIET COMPONENTS core imgproc imgcodecs)
+if(NOT OpenCV_FOUND AND PAPERBOAT_NO_INSTALLED_TOOLKITS)
+  message(FATAL_ERROR "the opencv toolkit needs OpenCV 4: apt install libopencv-dev / dnf install opencv-devel / brew install opencv")
+endif()
 option(PAPERBOAT_WITH_OPENCV "Build the opencv toolkit package (paperboat::toolkit_opencv)" ${OpenCV_FOUND})
 if(NOT PAPERBOAT_WITH_OPENCV)
   return()
