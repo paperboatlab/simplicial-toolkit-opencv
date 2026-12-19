@@ -1,3 +1,6 @@
+> [!NOTE]
+> Versions before 1.0.0 are pre-release software and may change.
+
 # simplicial-toolkit-opencv
 
 The optional image-processing toolkit for [Paperboat](https://github.com/paperboatlab/paperboat):
