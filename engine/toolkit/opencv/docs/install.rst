@@ -1,11 +1,23 @@
 Install
 =======
 
-The toolkit needs OpenCV (``libopencv-dev`` or your platform's equivalent):
+The toolkit needs OpenCV 4. Install it with your platform's package manager:
 
 .. code-block:: sh
 
+   # Ubuntu / Debian
    sudo apt-get install -y libopencv-dev
+
+   # Fedora
+   sudo dnf install -y opencv-devel
+
+   # macOS (Homebrew)
+   brew install opencv
+
+Then install the toolkit:
+
+.. code-block:: sh
+
    paperboat toolkit install opencv --repo https://github.com/paperboatlab/simplicial-toolkit-opencv.git
 
 A C++ station registers it next to the builtins:
