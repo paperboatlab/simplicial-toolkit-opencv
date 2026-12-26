@@ -12,6 +12,7 @@
 
 #include <filesystem>
 #include <opencv2/imgcodecs.hpp>
+#include <paperboat/toolkit/output.hpp>
 #include "common.hpp"
 
 namespace paperboat::toolkit::opencv {
@@ -33,14 +34,14 @@ class Save final : public Block {
     if (file_.empty()) throw std::runtime_error("save needs a file");
     if (once_ && saved_) return {{"image", image_out(image->clone())}, {"saved", 1.0}, {"path", file_}};
 
-    const std::filesystem::path path(file_);
+    const std::filesystem::path path = output_file(file_);  // where the station may write it
     std::error_code ec;
     if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path(), ec);
     const bool jpeg = path.extension() == ".jpg" || path.extension() == ".jpeg";
     const std::vector<int> options =
         jpeg ? std::vector<int>{cv::IMWRITE_JPEG_QUALITY, std::clamp(static_cast<int>(quality_), 1, 100)}
              : std::vector<int>{};
-    if (!cv::imwrite(file_, *image, options)) throw std::runtime_error("cannot write image \"" + file_ + "\"");
+    if (!cv::imwrite(path.string(), *image, options)) throw std::runtime_error("cannot write image \"" + file_ + "\"");
     saved_ = true;
     return {{"image", image_out(image->clone())}, {"saved", 1.0}, {"path", file_}};
   }
