@@ -25,17 +25,20 @@ Declare `toolkits = ["opencv"]` in `station.toml` and import `"opencv"` in `desc
 
 ## Build
 
-Against a Paperboat checkout or installed SDK (`-DCMAKE_PREFIX_PATH=<prefix>`):
+In a [Simplicial](https://github.com/paperboatlab/simplicial) checkout beside this one:
 
 ```sh
-cmake -S engine/toolkit/opencv -B build -G Ninja -DPAPERBOAT_SOURCE_DIR=../paperboat
-cmake --build build
+cp -r engine/toolkit/opencv ../simplicial/engine/toolkit/
+cmake -S ../simplicial/engine -B ../simplicial/engine/build -G Ninja -DPAPERBOAT_BUILD_TESTS=ON
+cmake --build ../simplicial/engine/build
 ```
 
 ## Check
 
+Simplicial's tests of the toolkit:
+
 ```sh
-ctest --test-dir build --output-on-failure
+../simplicial/scripts/test.sh -R '^opencv'
 ```
 
 ## CI
