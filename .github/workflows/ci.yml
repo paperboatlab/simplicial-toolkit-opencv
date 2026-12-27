@@ -25,6 +25,13 @@ jobs:
         run: cmake -S simplicial/engine -B simplicial/engine/build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPAPERBOAT_BUILD_TESTS=OFF
       - name: Build
         run: cmake --build simplicial/engine/build
+      # The toolkit's tests are Simplicial's (engine/tests/opencv_test.cpp), built only with the toolkit copied in. Only
+      # the program that holds them is built on top: all of Simplicial's test programs would take much longer
+      - name: The toolkit's tests
+        run: |
+          cmake -S simplicial/engine -B simplicial/engine/build -DPAPERBOAT_BUILD_TESTS=ON
+          cmake --build simplicial/engine/build --target paperboat_tests
+          BUILD_DIR=engine/build simplicial/scripts/test.sh -R '^opencv' --no-tests=error
       # The toolkit's docs site, as the org site (paperboatlab.github.io) builds it: its pages, and a
       # page per block from the catalog this build dumps. Warnings are errors.
       - uses: actions/checkout@v4
