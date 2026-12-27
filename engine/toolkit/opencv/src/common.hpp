@@ -62,24 +62,6 @@ class Filter final : public Block {
   Values params_;
 };
 
-// The same, with the block's text config (a file or enum name) as well.
-class ConfigFilter final : public Block {
- public:
-  using Fn = std::function<cv::Mat(const cv::Mat&, const Values& params, const Config& config)>;
-  ConfigFilter(Fn fn, Values params, Config config)
-      : fn_(std::move(fn)), params_(std::move(params)), config_(std::move(config)) {}
-  Values step(const Context&, const Values& in) override {
-    const cv::Mat* image = image_in(in, "image");
-    if (!image || image->empty()) return {};
-    return {{"image", image_out(fn_(*image, params_, config_))}};
-  }
-
- private:
-  Fn fn_;
-  Values params_;
-  Config config_;
-};
-
 inline void add_filter(Registry& registry, std::string type, std::string label, std::vector<ParamDef> params,
                        Filter::Fn fn, std::string description) {
   Template t;
@@ -88,17 +70,6 @@ inline void add_filter(Registry& registry, std::string type, std::string label, 
            .inputs = {image_port("image")}, .outputs = {image_port("image")}, .params = std::move(params),
            .description = std::move(description), .cacheable = true};
   t.make = [fn = std::move(fn)](const Values& q, const Config&) { return std::make_unique<Filter>(fn, q); };
-  registry.add(std::move(t));
-}
-
-inline void add_config_filter(Registry& registry, std::string type, std::string label, std::vector<ParamDef> params,
-                              ConfigFilter::Fn fn, std::string description) {
-  Template t;
-  t.name = "opencv/" + type;
-  t.def = {.type = std::move(type), .label = std::move(label), .kind = Kind::Function,
-           .inputs = {image_port("image")}, .outputs = {image_port("image")}, .params = std::move(params),
-           .description = std::move(description), .cacheable = true};
-  t.make = [fn = std::move(fn)](const Values& q, const Config& c) { return std::make_unique<ConfigFilter>(fn, q, c); };
   registry.add(std::move(t));
 }
 
